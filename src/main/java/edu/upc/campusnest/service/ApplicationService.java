@@ -1,5 +1,6 @@
 package edu.upc.campusnest.service;
 
+import edu.upc.campusnest.dto.response.ApplicationDraftResponse;
 import edu.upc.campusnest.dto.response.ApplicationResponse;
 import edu.upc.campusnest.exception.BusinessRuleException;
 import edu.upc.campusnest.exception.ResourceNotFoundException;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 /** US 07: postulaciones a habitaciones y panel comparativo para el anfitrion. */
 @Service
@@ -25,14 +27,7 @@ public class ApplicationService {
     @Transactional
     public ApplicationResponse apply(String applicantEmail, Long roomId) {
         Room room = findRoom(roomId);
-        if (room.getStatus() != RoomStatus.AVAILABLE) {
-            throw new BusinessRuleException("La habitacion no esta disponible para postular");
-        }
-        User applicant = userRepository.findByEmail(applicantEmail)
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
-        if (applicationRepository.existsByRoomIdAndApplicantId(roomId, applicant.getId())) {
-            throw new BusinessRuleException("Ya postulaste a esta habitacion");
-        }
+        User applicant = checkCanApply(room, applicantEmail);
         Application saved = applicationRepository.save(Application.builder()
                 .room(room).applicant(applicant)
                 .status(ApplicationStatus.PENDING)
@@ -64,6 +59,38 @@ public class ApplicationService {
         }
         app.setStatus(newStatus);
         return toResponse(applicationRepository.save(app));
+    }
+
+    /** El estudiante buscador ve sus propias postulaciones (identidad desde el token). */
+    @Transactional(readOnly = true)
+    public List<ApplicationResponse> listMine(String applicantEmail) {
+        return applicationRepository.findByApplicantEmail(applicantEmail).stream().map(this::toResponse).toList();
+    }
+
+    /**
+     * US 22: vista previa de una postulacion para que el estudiante la confirme. Aplica las mismas
+     * reglas que apply() pero NO guarda nada.
+     */
+    @Transactional(readOnly = true)
+    public ApplicationDraftResponse previewApplication(String applicantEmail, Long roomId) {
+        Room room = findRoom(roomId);
+        checkCanApply(room, applicantEmail);
+        return new ApplicationDraftResponse(UUID.randomUUID().toString(), room.getId(), room.getName(),
+                room.getProperty().getDistrict().getName(), room.getMonthlyPrice(),
+                room.isFurnished(), room.isPrivateBathroom());
+    }
+
+    /** Reglas para postular (las usan apply y la vista previa): disponible, usuario valido y sin postulacion previa. */
+    private User checkCanApply(Room room, String applicantEmail) {
+        if (room.getStatus() != RoomStatus.AVAILABLE) {
+            throw new BusinessRuleException("La habitacion no esta disponible para postular");
+        }
+        User applicant = userRepository.findByEmail(applicantEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
+        if (applicationRepository.existsByRoomIdAndApplicantId(room.getId(), applicant.getId())) {
+            throw new BusinessRuleException("Ya postulaste a esta habitacion");
+        }
+        return applicant;
     }
 
     private Room findRoom(Long roomId) {
