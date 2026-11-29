@@ -21,7 +21,6 @@
     <spring-ai.version>1.0.3</spring-ai.version>
   </properties>
 
-
   <dependencyManagement>
     <dependencies>
       <dependency>
@@ -33,7 +32,6 @@
       </dependency>
     </dependencies>
   </dependencyManagement>
-
 
   <dependencies>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-web</artifactId></dependency>

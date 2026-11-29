@@ -1,5 +1,5 @@
 server:
-  port: 8081
+  port: ${PORT:8081}   # Render inyecta PORT
 
 spring:
   application:
@@ -10,7 +10,7 @@ spring:
   # US 24+: agente de IA (Spring AI). Groq expone una API compatible con OpenAI.
   ai:
     openai:
-      api-key: ${GROQ_API_KEY:no-configurada}
+      api-key: ${GROQ_API_KEY}
       base-url: https://api.groq.com/openai
       chat:
         options:
@@ -24,8 +24,9 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/campusnest}
     username: ${DB_USER:postgres}
-    password: ${DB_PASSWORD:adminadmin}
-    #password: ${DB_PASSWORD:postgres}
+    password: ${DB_PASSWORD:postgres}
+    hikari:
+      maximum-pool-size: 5   # plan gratuito en la nube: pocas conexiones
   jpa:
     hibernate:
       ddl-auto: update
@@ -33,7 +34,7 @@ spring:
     properties:
       hibernate:
         format_sql: true
-    show-sql: true
+    show-sql: ${SHOW_SQL:false}
 
 # Seguridad (semana 6): la clave real va en variable de entorno, NO en GitHub.
 jwt:
@@ -42,6 +43,8 @@ jwt:
 
 # US 09: dominios de correo universitario aceptados (editar según el equipo).
 app:
+  # Origenes del frontend permitidos por CORS (separados por coma, sin / al final)
+  cors-origins: ${CORS_ORIGINS:http://localhost:4200}
   institutional-domains: upc.edu.pe,pucp.edu.pe,uni.pe,unmsm.edu.pe,ulima.edu.pe,up.edu.pe,usil.edu.pe,usmp.pe,utp.edu.pe
 
 # US 01: linea base de convivencia ideal (escala 1-5) contra la que se calcula el % de compatibilidad.
