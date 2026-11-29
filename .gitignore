@@ -6,3 +6,4 @@ target/
 *.log
 .env
 application-local.yml
+docs/guia-despliegue.md
