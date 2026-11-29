@@ -1,4 +1,6 @@
+// US-22: postulación asistida por IA
 package edu.upc.campusnest.service;
+
 
 import edu.upc.campusnest.dto.response.ApplicationDraftResponse;
 import edu.upc.campusnest.dto.response.ApplicationResponse;
